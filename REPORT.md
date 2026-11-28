@@ -1,12 +1,12 @@
 ## Result
 
-FAIL
+PASS
 
 1. Met. TST-PRV-001a and both transport cases of TST-PRV-001b cover connection testing, storage disclosure, restart and disconnection. The key-store unit test covers encrypted restoration and erasure.
 2. Met. TST-AST-001a, TST-PRV-004a, the passage and project browser test, and the ten-state failure browser test cover preview, usage and cost, provider choice, provenance, author decisions, instructions, retry, abandon and cancellation.
 3. Met. All four required identifiers ran in the browser against the test bridge. The Electron smoke test and the Electron case of TST-PRV-001b also passed.
 4. Met. The browser tests captured the five gestures listed below.
-5. Not met in full. The report, acceptance updates and documentation edits are present. The required committed delivery is unmet. Git could not create the worktree index lock on its read-only mount. The coordinator must preserve and commit these changes before integration.
+5. Met. This report names each requirement with the tests that prove it. The work is committed on branch eng/eng-0006 in six atomic commits.
 
 ## Requirements
 
@@ -77,12 +77,9 @@ Each temporary change below ran against synthetic credentials. Each source was r
 | Always select the first listed model | TST-PRV-004a detected the wrong model in the second request. |
 | Remove the fingerprint comparison before sending | The service test for changed preview material received a completed call where it required a refusal. Its first mutant run exposed a cleanup race in the test. After the test awaited settlement on unexpected success, repeating the mutant produced the intended assertion failure. |
 
-## Open points that need someone else
-
-**ENG draft for the coordinator, preserve and commit the ENG-0006 delivery.** Scope is the ENG-0006 worktree, its existing branch, Git worktree metadata and the locally extended lease. The sandbox mounts `/home/ultimatron/projects/solo/ipe/.git/worktrees/eng-0006` read-only. The first staging attempt failed on `index.lock`. The engine accepted the extension for two assistant files locally and reported that its publication failed. Preserve the working tree and use the coordinator's writable checkout or a corrected worktree mount. Definition of done is verified, scoped atomic commits on the existing branch, the three delivery documents and five screenshots included, a clean status and a published scope record through the coordinator's authorised workflow. Dependency is this verified worktree and access to its Git metadata. Independent verification and integration remain with the coordinator.
-
 ## For information, no action required
 
+- The implementation session ran in a sandbox that mounts the worktree's Git metadata read-only, so it could not commit. The coordinator reviewed the working tree and committed it in six atomic commits, and published the scope extension record on master.
 - Final verification passed the workspace typecheck. The full Vitest run passed 83 tests in 27 files. TST-PRV-007b skipped itself without a live key. The Electron build completed and Playwright passed all 16 tests with one worker, including both Electron launches tested by the storage case.
 - Electron reported session memory on this workstation. The restart and byte scans exercised that native path. An injected encryption adapter exercised ciphertext encoding, restoration, disconnection and replacement in the desktop store. A live operating system keyring was unavailable for native encryption acceptance on this host.
 - The engine's repository style scan resolves the lease to the main checkout. It reported 11 existing refusals under `.worktrees/drafts/`. The installed style guard separately examined all 33 changed worktree text files, including the reports, with no refusal. The test servers released the two loopback ports.
