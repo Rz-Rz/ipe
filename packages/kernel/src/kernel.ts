@@ -426,14 +426,29 @@ export class Kernel {
     return out;
   }
 
-  private buildAnchors(inputs: AnchorInput[]): Anchor[] {
+  private async anchorTextsAt(versionId: VersionId, inputs: AnchorInput[]): Promise<Map<UnitId, string>> {
+    const version = this.history.find((v) => v.id === versionId);
+    if (version === undefined) throw new KernelError("unknown_version", `no manuscript version ${versionId}`);
+    const texts = new Map<UnitId, string>();
+    for (const unit of new Set(inputs.map((a) => a.unit))) {
+      const hash = version.units[unit];
+      if (hash === undefined) throw new KernelError("unknown_unit", `no unit ${unit} in version ${versionId}`);
+      const text = await this.storage.read(blobPath(hash));
+      if (text === null) throw new KernelError("missing_blob", `the text of unit ${unit} is missing from version ${versionId}`);
+      texts.set(unit, text);
+    }
+    return texts;
+  }
+
+  private buildAnchors(inputs: AnchorInput[], sourceTexts = this.texts): Anchor[] {
     return inputs.map((a) => {
-      const text = this.texts.get(a.unit);
+      const text = sourceTexts.get(a.unit);
       if (text === undefined) throw new KernelError("unknown_unit", `no unit ${a.unit}`);
       if (!(Number.isInteger(a.start) && Number.isInteger(a.end) && a.start >= 0 && a.start <= a.end && a.end <= text.length)) {
         throw new KernelError("range_out_of_bounds", `anchor ${a.start}..${a.end} does not fit unit ${a.unit} (${text.length} characters)`);
       }
-      return makeAnchor(a.unit, text, a.start, a.end);
+      const anchor = makeAnchor(a.unit, text, a.start, a.end);
+      return text === this.texts.get(a.unit) ? anchor : this.resolveCurrentAnchor(anchor);
     });
   }
 
@@ -472,9 +487,12 @@ export class Kernel {
       await this.journal("refused", actor, "(none)", null, null, reason);
       throw new KernelError("not_author", reason);
     }
+    const ranges = input.anchors ?? [];
+    const version = input.version ?? this.versionIdForNewObjects();
+    const sourceTexts = input.version === undefined ? this.texts : await this.anchorTextsAt(version, ranges);
     const dependsOn = [...(input.dependsOn ?? [])];
     this.checkDependencies(null, dependsOn);
-    const anchors = this.buildAnchors(input.anchors ?? []);
+    const anchors = this.buildAnchors(ranges, sourceTexts);
     const now = this.clock.now();
     const accepted = input.origin === "author";
     const object: IpeObject = {
@@ -492,8 +510,8 @@ export class Kernel {
         approvedAt: accepted ? now : null,
         approvedBy: accepted ? actor : null,
       },
-      version: this.versionIdForNewObjects(),
-      stale: dependsOn.some((d) => this.objects.get(d)?.stale === true),
+      version,
+      stale: anchors.some((a) => a.state !== "intact") || dependsOn.some((d) => this.objects.get(d)?.stale === true),
       deleted: false,
     };
     if (this.objects.has(object.id)) throw new KernelError("duplicate_id", `the identifier adapter handed out ${object.id} twice`);
@@ -622,10 +640,14 @@ export class Kernel {
     return out;
   }
 
+  private resolveCurrentAnchor(anchor: Anchor): Anchor {
+    return resolveAnchor(anchor, this.texts.get(anchor.unit) ?? "", this.othersFor(anchor.unit));
+  }
+
   private reanchorObject(object: IpeObject): AnchorChange[] {
     const changes: AnchorChange[] = [];
     object.anchors = object.anchors.map((a, index) => {
-      const resolved = resolveAnchor(a, this.texts.get(a.unit) ?? "", this.othersFor(a.unit));
+      const resolved = this.resolveCurrentAnchor(a);
       if (a.state !== resolved.state) changes.push({ objectId: object.id, index, from: a.state, to: resolved.state });
       return resolved;
     });
@@ -644,7 +666,7 @@ export class Kernel {
       let any = false;
       object.anchors = object.anchors.map((a, index) => {
         if (!units.has(a.unit) && a.state === "intact") return a;
-        const resolved = resolveAnchor(a, this.texts.get(a.unit) ?? "", this.othersFor(a.unit));
+        const resolved = this.resolveCurrentAnchor(a);
         if (!sameAnchor(a, resolved)) any = true;
         if (a.state !== resolved.state) anchorChanges.push({ objectId: object.id, index, from: a.state, to: resolved.state });
         return resolved;

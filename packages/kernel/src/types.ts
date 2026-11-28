@@ -197,6 +197,8 @@ export interface CreateObjectInput {
   kind: string;
   title: string;
   body?: unknown;
+  /** The manuscript version for the anchor ranges. Omit to use the current version. */
+  version?: VersionId | undefined;
   anchors?: AnchorInput[];
   dependsOn?: ObjectId[];
   origin: Origin;
