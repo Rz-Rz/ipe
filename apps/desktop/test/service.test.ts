@@ -116,3 +116,102 @@ describe("IpeService", () => {
     }
   });
 });
+
+it("refuses changed preview material and an unchosen connection or model before any request", async () => {
+  const { FakeProvider } = await import("@ipe/providers");
+  const fake = new FakeProvider();
+  const service = new IpeService(undefined, undefined, [fake]);
+  const root = await tmp("preview");
+  try {
+    await service.createProject(root, "Review");
+    const unit = await service.addUnit("Chapter", null);
+    const scope = { kind: "unit", unit: unit.id } as const;
+    await service.writeUnit(unit.id, "AAA");
+    const preview = await service.previewAsk(scope, "Who?");
+    const choice = { provider: "fake", model: "fake-priced" };
+    const send = async (fingerprint: string) => service.callResult(await service.ask(scope, "Who?", choice, fingerprint));
+    await service.connectProvider("fake", "test-only");
+    await expect(service.ask(scope, "Who?", { ...choice, provider: "" }, preview.fingerprint)).rejects.toMatchObject({ code: "no_provider" });
+    await expect(service.ask(scope, "Who?", { ...choice, model: "" }, preview.fingerprint)).rejects.toMatchObject({ code: "no_model" });
+    await service.writeUnit(unit.id, "BBB");
+    await expect(send(preview.fingerprint)).rejects.toThrow("Review the preview");
+    const next = await service.previewAsk(scope, "Who?");
+    await service.writeInstructions("New instructions.");
+    await expect(send(next.fingerprint)).rejects.toThrow("Review the preview");
+    expect(fake.captured).toHaveLength(0);
+    expect(await service.calls()).toHaveLength(0);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
+it("keeps a restored key untested and discards a test result arriving after disconnect", async () => {
+  const { FakeProvider } = await import("@ipe/providers");
+  const { KeyStore } = await import("../src/main/key-store.js");
+  const fake = new FakeProvider();
+  const keys = new KeyStore();
+  keys.set(fake.id, "test credential");
+  const service = new IpeService(undefined, keys, [fake]);
+  expect(await service.providers()).toMatchObject([{ connected: true, state: "untested", models: [] }]);
+  const original = fake.models.bind(fake);
+  let resume: () => void = () => { throw new Error("Expected a pending model request"); };
+  fake.models = async (key) => {
+    await new Promise<void>((resolve) => { resume = resolve; });
+    return original(key);
+  };
+  const pending = service.testProvider(fake.id);
+  await service.disconnectProvider(fake.id);
+  resume();
+  expect(await pending).toMatchObject({ connected: false, models: [], state: "untested" });
+  expect(keys.get(fake.id)).toBeNull();
+});
+
+it("isolates the HTTP credential store from the desktop and limits provider access to local clients", async () => {
+  const { FakeProvider } = await import("@ipe/providers");
+  const service = new IpeService(undefined, undefined, [new FakeProvider()]);
+  await service.connectProvider("fake", "fixture credential");
+  const peer = service.browserPeer();
+  expect(await peer.providers()).toMatchObject([{ id: "claude", connected: false, keyStore: "session" }]);
+  const bridge = await startBridge(service);
+  const url = `http://127.0.0.1:${bridge.port}/api/providers`;
+  try {
+    const remote = await fetch(url, {
+      method: "POST", headers: { origin: "https://example.org", "content-type": "application/json" }, body: "{}",
+    });
+    expect(remote.status).toBe(403);
+    const local = await fetch(url, {
+      method: "POST", headers: { origin: "http://127.0.0.1:5173", "content-type": "application/json" }, body: "{}",
+    });
+    expect(local.headers.get("cache-control")).toBe("no-store");
+    const body = await local.text();
+    expect(body).toContain("working");
+    expect(body).not.toContain("fixture credential");
+  } finally {
+    await bridge.close();
+  }
+});
+
+it("keeps an echoed access key out of model data, proposed answers and failure records", async () => {
+  const { FakeProvider } = await import("@ipe/providers");
+  const fake = new FakeProvider();
+  const credential = "test-only-reflected-credential";
+  fake.modelList = fake.modelList.map((model) => ({ ...model, displayName: model.displayName + " " + credential }));
+  fake.answer = () => "Provider diagnostic: " + credential;
+  const root = await tmp("reflected-key");
+  const service = new IpeService(undefined, undefined, [fake]);
+  try {
+    await service.createProject(root, "Echo");
+    const unit = await service.addUnit("Chapter", null);
+    const scope = { kind: "unit", unit: unit.id } as const;
+    const connection = await service.connectProvider("fake", credential);
+    expect(JSON.stringify(connection)).not.toContain(credential);
+    const { fingerprint } = await service.previewAsk(scope, "Who?");
+    const send = async () => service.callResult(await service.ask(scope, "Who?", { provider: "fake", model: "fake-priced" }, fingerprint));
+    expect((await send()).answer).not.toBeNull();
+    fake.failWith = { state: "auth_refused", message: "Refused " + credential };
+    expect((await send()).failure?.message).toContain("Refused [redacted]");
+    expect(await fs.readFile(path.join(root, ".ipe", "journal.jsonl"), "utf8")).not.toContain(credential);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});

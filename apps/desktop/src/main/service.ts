@@ -4,8 +4,19 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { AUTHOR, Kernel, KernelError, MANIFEST, type Counts, type CreateObjectInput, type IpeObject, type ProvenanceChain, type UnitNode, type Version } from "@ipe/kernel";
-import { nodeAdapters, nodeHash } from "@ipe/adapters-node";
-import { SEARCH_SHOWN, type ConflictResult, type IpeApi, type MoveResult, type ProjectView, type SaveResult, type SearchResult, type UnitText } from "../api.js";
+import type { Scope } from "@ipe/providers";
+import { NodeStorage, nodeAdapters, nodeHash } from "@ipe/adapters-node";
+import { SEARCH_SHOWN, type ConflictResult, type IpeApi, type ProviderChoice, type MoveResult, type ProjectView, type SaveResult, type SearchResult, type UnitText } from "../api.js";
+import { Connections } from "./connections.js";
+import { RunningCalls, review } from "./ask.js";
+
+interface ProjectSession {
+  kernel: Kernel | null;
+  root: string | null;
+  applicationFolder?: string;
+}
+
+const INSTRUCTIONS = ".ipe/instructions.md";
 
 function flatten(nodes: UnitNode[], out: UnitNode[] = []): UnitNode[] {
   for (const n of nodes) {
@@ -15,31 +26,48 @@ function flatten(nodes: UnitNode[], out: UnitNode[] = []): UnitNode[] {
   return out;
 }
 
-export class IpeService implements IpeApi {
-  private kernel: Kernel | null = null;
-  private root: string | null = null;
+export class IpeService extends Connections implements IpeApi {
+  private readonly running = new RunningCalls();
+
+  constructor(private readonly project: ProjectSession = { kernel: null, root: null }, ...options: ConstructorParameters<typeof Connections>) {
+    super(...options);
+  }
+
+  browserPeer(): IpeService {
+    return new IpeService(this.project);
+  }
+
+  private async checkProjectFolder(folder: string): Promise<void> {
+    if (!this.project.applicationFolder) return;
+    const [root, data] = await Promise.all([fs.realpath(folder), fs.realpath(this.project.applicationFolder)]);
+    if (root === data || data.startsWith(root + path.sep) || root === path.parse(root).root || root.startsWith(data + path.sep)) {
+      throw new Error("Choose a project folder separate from the application data folder.");
+    }
+  }
 
   private open(): Kernel {
-    if (this.kernel === null) throw new KernelError("no_project_open", "no project is open");
-    return this.kernel;
+    if (this.project.kernel === null) throw new KernelError("no_project_open", "no project is open");
+    return this.project.kernel;
   }
 
   private view(): ProjectView {
     const kernel = this.open();
-    return { root: this.root ?? "", name: kernel.name(), units: kernel.units(), report: kernel.openReport };
+    return { root: this.project.root ?? "", name: kernel.name(), units: kernel.units(), report: kernel.openReport };
   }
 
   async createProject(root: string, name: string): Promise<ProjectView> {
     const abs = path.resolve(root);
     await fs.mkdir(abs, { recursive: true });
-    this.kernel = await Kernel.create(nodeAdapters(abs), name);
-    this.root = abs;
+    await this.checkProjectFolder(abs);
+    this.project.kernel = await Kernel.create(nodeAdapters(abs), name);
+    this.project.root = abs;
     return this.view();
   }
 
   /** Opens a project. A folder of Markdown files without a manifest is adopted: the files are registered as units, none is rewritten. */
   async openProject(root: string): Promise<ProjectView> {
     const abs = path.resolve(root);
+    await this.checkProjectFolder(abs);
     const adapters = nodeAdapters(abs);
     if (!(await adapters.storage.exists(MANIFEST))) {
       const markdown = (await fs.readdir(abs, { withFileTypes: true })).filter((e) => e.isFile() && e.name.endsWith(".md")).map((e) => e.name).sort();
@@ -47,13 +75,13 @@ export class IpeService implements IpeApi {
       const kernel = await Kernel.create(adapters, path.basename(abs));
       for (const file of markdown) await kernel.adoptUnit(file.replace(/\.md$/, ""), file);
     }
-    this.kernel = await Kernel.open(adapters);
-    this.root = abs;
+    this.project.kernel = await Kernel.open(adapters);
+    this.project.root = abs;
     return this.view();
   }
 
   async current(): Promise<ProjectView | null> {
-    return this.kernel === null ? null : this.view();
+    return this.project.kernel === null ? null : this.view();
   }
 
   async readUnit(unitId: string): Promise<UnitText> {
@@ -125,6 +153,46 @@ export class IpeService implements IpeApi {
 
   async explain(objectId: string): Promise<ProvenanceChain> {
     return this.open().explain(objectId);
+  }
+
+  private storage(): NodeStorage {
+    if (this.project.root === null) throw new KernelError("no_project_open", "no project is open");
+    return new NodeStorage(this.project.root);
+  }
+
+  async readInstructions(): Promise<string> {
+    return (await this.storage().read(INSTRUCTIONS)) ?? "";
+  }
+
+  async writeInstructions(text: string): Promise<void> {
+    await this.storage().write(INSTRUCTIONS, text);
+  }
+
+  async previewAsk(scope: Scope, question: string) {
+    const kernel = this.open();
+    return review(kernel, scope, question, await this.readInstructions());
+  }
+
+  async ask(scope: Scope, question: string, choice: ProviderChoice, fingerprint: string) {
+    const kernel = this.open();
+    const instructions = await this.readInstructions();
+    const connection = this.choice(choice);
+    if (kernel !== this.open() || review(kernel, scope, question, instructions).fingerprint !== fingerprint) {
+      throw new Error("The material changed. Review the preview again before sending.");
+    }
+    return this.running.start(kernel, connection, scope, question, instructions);
+  }
+
+  callResult(id: string) {
+    return this.running.result(id);
+  }
+
+  async cancelCall(id: string): Promise<void> {
+    this.running.cancel(id);
+  }
+
+  async calls(): Promise<IpeObject[]> {
+    return this.open().listObjects({ kind: "call" });
   }
 
   async counts(): Promise<Counts> {

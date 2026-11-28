@@ -7,8 +7,9 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, "dist", "bridge", "run.cjs");
+const entry = process.argv[3] === "--test-providers" ? "../../e2e/provider-bridge.ts" : "src/bridge/run.ts";
 await build({
-  entryPoints: [path.join(root, "src", "bridge", "run.ts")],
+  entryPoints: [path.join(root, entry)],
   outfile: out,
   bundle: true,
   platform: "node",

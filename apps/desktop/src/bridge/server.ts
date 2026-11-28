@@ -22,7 +22,18 @@ function readBody(request: http.IncomingMessage): Promise<string> {
 
 export function startBridge(api: IpeApi, port = 0, host = "127.0.0.1"): Promise<Bridge> {
   const server = http.createServer(async (request, response) => {
-    response.setHeader("Access-Control-Allow-Origin", "*");
+    const origin = request.headers.origin;
+    const hostNames = new Set([host, "localhost"]);
+    const authority = request.headers.host?.split(":")[0] ?? "";
+    const source = origin && URL.canParse(origin) ? new URL(origin) : null;
+    if (!hostNames.has(authority) || (origin && (!source || !["http:", "https:"].includes(source.protocol) || !hostNames.has(source.hostname)))) {
+      response.writeHead(403);
+      response.end();
+      return;
+    }
+    response.setHeader("Cache-Control", "no-store");
+    response.setHeader("Vary", "Origin");
+    if (origin) response.setHeader("Access-Control-Allow-Origin", origin);
     response.setHeader("Access-Control-Allow-Headers", "content-type");
     response.setHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
     if (request.method === "OPTIONS") {
@@ -33,6 +44,11 @@ export function startBridge(api: IpeApi, port = 0, host = "127.0.0.1"): Promise<
     if (request.method === "GET" && request.url === "/health") {
       response.writeHead(200, { "content-type": "application/json" });
       response.end(JSON.stringify({ ok: true }));
+      return;
+    }
+    if (request.method === "POST" && request.headers["content-type"]?.split(";")[0] !== "application/json") {
+      response.writeHead(415);
+      response.end();
       return;
     }
     const match = /^\/api\/([a-zA-Z]+)$/.exec(request.url ?? "");
