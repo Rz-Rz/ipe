@@ -1,0 +1,10 @@
+verdict: approve
+mandat: MAN-ENG-0006-1
+diff_empreinte: sha256:63b27c5d2e67dd84c7da69a936b948ed472b9286318dd1be3c9c2334fa0d55a9
+violations: []
+par_exigence: {"SPEC-PRV-001":"couverte","SPEC-PRV-002":"couverte","SPEC-PRV-003":"couverte","SPEC-PRV-004":"couverte","SPEC-PRV-006":"couverte","SPEC-AST-001":"partielle"}
+tests: {"executes":4,"verts":4,"non_verifiables":["e2e/electron.spec.ts TST-PRV-001b, encrypted branch: this workstation selects session memory (safeStorage unavailable or the Linux basic_text backend), so the assertions on the operating system secret store (ciphertext that decrypts to the key, restart as untested, disconnection that removes the entry) did not execute. The encrypted path of the key store is proven by apps/desktop/test/key-store.test.ts with an injected cipher, whose clear-value mutant was killed.","packages/providers-claude/test/claude.test.ts TST-PRV-007b: skipped without a live key. It belongs to SPEC-PRV-007, outside the requirements of ENG-0006."]}
+tests_cites: ["taskset -c 0-7 pnpm --filter @ipe/desktop --filter @ipe/assistant --filter @ipe/providers --filter @ipe/providers-claude typecheck","taskset -c 0-7 pnpm exec vitest run --maxWorkers=2 --minWorkers=1 apps/desktop packages/assistant packages/providers packages/providers-claude","taskset -c 0-7 pnpm --filter @ipe/desktop build","IPE_TEST_HOST=127.0.0.2 taskset -c 0-7 pnpm exec playwright test --workers=1 --reporter=list"]
+motif_arbitrage: null
+mineur: false
+depose_le: '2026-11-28T22:43:57+00:00'

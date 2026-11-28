@@ -8,31 +8,27 @@ Généré le 2026-11-28 par le coordinateur agentique. Ne pas éditer : toute co
 | Jalon | Exigences vertes | Engagements liés (tenus/total) | Chemin critique restant |
 |---|---|---|---|
 | J-KER | 20/20 | 4/5 | ENG-0009 |
-| J-PRV | 2/8 | 1/3 | ENG-0006 |
-| J-MEM | 0/8 | 0/2 | ENG-0006 -> ENG-0008 |
+| J-PRV | 2/8 | 2/3 | ENG-0009 |
+| J-MEM | 0/8 | 0/2 | ENG-0007 -> ENG-0008 |
 | J-SYS | 0/0 | 0/0 | (aucun) |
 | J-CHR | 0/0 | 0/0 | (aucun) |
 | J-REV | 0/0 | 0/0 | (aucun) |
 | J-GEN | 0/0 | 0/0 | (aucun) |
 | J-PUB | 0/0 | 0/0 | (aucun) |
 
-PPC (promesses tenues) : 100 % (5/5)
+PPC (promesses tenues) : 100 % (6/6)
 Hors PPC : 0 abandonné(s), 0 remplacé(s)
 
 ## 2. Réseau d'engagements
 
 ### Frontière (prêt à tirer, trié par poids de déblocage)
 
-- (vide)
-
-### Held back by a domain claim (not offered until the holder delivers or is released)
-
-- ENG-0007 : Project memory: entries as objects, extraction with located quotes, reconciliation, corrections and merges, the corpus evaluation (domain AST claimed by ENG-0006 (lease of coordinator-session))
-- ENG-0009 : Kernel: an object created against a named version, so that an answer whose scoped text changed during the call is anchored to the text sent and marked stale (domain AST claimed by ENG-0006 (lease of coordinator-session))
+- ENG-0007 (débloque 1) : Project memory: entries as objects, extraction with located quotes, reconciliation, corrections and merges, the corpus evaluation
+- ENG-0009 (débloque 0) : Kernel: an object created against a named version, so that an answer whose scoped text changed during the call is anchored to the text sent and marked stale
 
 ### En vol
 
-- ENG-0006 : Desktop: provider connection and key store, capability and cost panel, preview, ask action with failure states, provider switch ; promettant coordinator-session, réservé par Karim Dhrif <karimdhrif4444@gmail.com>, pris le 2026-11-28T22:09:37+00:00
+- (aucun)
 
 ### En attente ou gelés
 
