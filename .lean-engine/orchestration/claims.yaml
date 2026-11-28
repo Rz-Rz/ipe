@@ -2,4 +2,12 @@
 # mutation lock: never edit this file by hand.
 # Granularity: the domain code of the requirements folder (GEO, COP, MESH). A
 # reservation holds for as long as the lease of its commitment holds.
-claims: []
+claims:
+- domaine: PRV
+  eng: ENG-0006
+  owner: coordinator-session
+  expires: 2026-12-02T22:09+00:00
+- domaine: AST
+  eng: ENG-0006
+  owner: coordinator-session
+  expires: 2026-12-02T22:09+00:00

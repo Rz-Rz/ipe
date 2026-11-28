@@ -1,6 +1,6 @@
 # Tableau de pilotage (généré)
 
-Généré le 2026-10-16 par le coordinateur agentique. Ne pas éditer : toute correction se fait à la source.
+Généré le 2026-11-28 par le coordinateur agentique. Ne pas éditer : toute correction se fait à la source.
 
 
 ## 1. Jalons et fiabilité
@@ -23,13 +23,16 @@ Hors PPC : 0 abandonné(s), 0 remplacé(s)
 
 ### Frontière (prêt à tirer, trié par poids de déblocage)
 
-- ENG-0006 (débloque 1) : Desktop: provider connection and key store, capability and cost panel, preview, ask action with failure states, provider switch
-- ENG-0007 (débloque 1) : Project memory: entries as objects, extraction with located quotes, reconciliation, corrections and merges, the corpus evaluation
-- ENG-0009 (débloque 0) : Kernel: an object created against a named version, so that an answer whose scoped text changed during the call is anchored to the text sent and marked stale
+- (vide)
+
+### Held back by a domain claim (not offered until the holder delivers or is released)
+
+- ENG-0007 : Project memory: entries as objects, extraction with located quotes, reconciliation, corrections and merges, the corpus evaluation (domain AST claimed by ENG-0006 (lease of coordinator-session))
+- ENG-0009 : Kernel: an object created against a named version, so that an answer whose scoped text changed during the call is anchored to the text sent and marked stale (domain AST claimed by ENG-0006 (lease of coordinator-session))
 
 ### En vol
 
-- (aucun)
+- ENG-0006 : Desktop: provider connection and key store, capability and cost panel, preview, ask action with failure states, provider switch ; promettant coordinator-session, réservé par Karim Dhrif <karimdhrif4444@gmail.com>, pris le 2026-11-28T22:09:37+00:00
 
 ### En attente ou gelés
 
