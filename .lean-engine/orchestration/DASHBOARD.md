@@ -23,12 +23,15 @@ Hors PPC : 0 abandonné(s), 0 remplacé(s)
 
 ### Frontière (prêt à tirer, trié par poids de déblocage)
 
-- ENG-0007 (débloque 1) : Project memory: entries as objects, extraction with located quotes, reconciliation, corrections and merges, the corpus evaluation
-- ENG-0009 (débloque 0) : Kernel: an object created against a named version, so that an answer whose scoped text changed during the call is anchored to the text sent and marked stale
+- (vide)
+
+### Held back by a domain claim (not offered until the holder delivers or is released)
+
+- ENG-0007 : Project memory: entries as objects, extraction with located quotes, reconciliation, corrections and merges, the corpus evaluation (domain AST claimed by ENG-0009 (lease of coordinator-session))
 
 ### En vol
 
-- (aucun)
+- ENG-0009 : Kernel: an object created against a named version, so that an answer whose scoped text changed during the call is anchored to the text sent and marked stale ; promettant coordinator-session, réservé par Karim Dhrif <karimdhrif4444@gmail.com>, pris le 2026-11-28T22:45:52+00:00
 
 ### En attente ou gelés
 
