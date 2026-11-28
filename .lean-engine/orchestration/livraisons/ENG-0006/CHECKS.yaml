@@ -1,10 +1,10 @@
 engagement: ENG-0006
-date: '2026-11-28T22:32:49+00:00'
+date: '2026-11-28T22:33:24+00:00'
 worktree: /home/ultimatron/projects/solo/wt/eng-0006
 checks:
   rapport:
-    resultat: ko
-    detail: REPORT.md présent mais ne cite pas l'engagement ou la definition_of_done
+    resultat: ok
+    detail: REPORT.md présent
   closing:
     resultat: ok
     detail: REPORT.md declares PASS against the definition of done
@@ -12,8 +12,8 @@ checks:
     resultat: ok
     detail: SPEC_UPDATE.md couvre toutes les exigences
   remontee_doc:
-    resultat: ko
-    detail: 'exigences absentes de DOC_UPDATE.md : SPEC-PRV-001, SPEC-PRV-002, SPEC-PRV-003, SPEC-PRV-004, SPEC-PRV-006, SPEC-AST-001'
+    resultat: ok
+    detail: DOC_UPDATE.md couvre toutes les exigences
   conformite_scope:
     resultat: ok
     detail: diff confiné au scope déclaré

@@ -1,6 +1,8 @@
+# ENG-0006: delivery report
+
 ## Result
 
-PASS
+PASS against the definition_of_done of ENG-0006 (five criteria, each with the evidence that proves it):
 
 1. Met. TST-PRV-001a and both transport cases of TST-PRV-001b cover connection testing, storage disclosure, restart and disconnection. The key-store unit test covers encrypted restoration and erasure.
 2. Met. TST-AST-001a, TST-PRV-004a, the passage and project browser test, and the ten-state failure browser test cover preview, usage and cost, provider choice, provenance, author decisions, instructions, retry, abandon and cancellation.
