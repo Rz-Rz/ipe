@@ -240,6 +240,36 @@ describe("SPEC-AST-001 Ask about a chosen scope", () => {
     const empty = await ask(kernel, { kind: "unit", unit: one.id }, "Anything?", { connection });
     expect((kernel.getObject(empty.answer?.id ?? "").body as { text: string }).text).toBe("");
   });
+
+  it("TST-AST-001c: when the unit changes during the call, the proposed answer keeps the text sent and is stale", async () => {
+    const { kernel, one, connection } = await project();
+    const sentText = "The harbour was quiet. Mara counted the boats twice.";
+    const editedText = "Mara left.";
+    const version = kernel.currentVersion()?.id;
+    const provider = new FakeProvider(async () => {
+      await kernel.writeUnit(one.id, editedText);
+    });
+    provider.delayMs = 1;
+    const result = await ask(kernel, { kind: "unit", unit: one.id }, "Where?", { connection: { ...connection, provider } });
+    expect(provider.captured[0]?.request.input).toBe(`## Chapter 1\n\n${sentText}\n\nQuestion: Where?\n`);
+    expect(kernel.readUnit(one.id)).toBe(editedText);
+    expect(kernel.currentVersion()?.id).not.toBe(version);
+    expect(body(result.record)).toMatchObject({ version, outcome: "completed" });
+    expect(kernel.getObject(result.answer?.id ?? "")).toMatchObject({
+      version, stale: true, provenance: { approval: "proposed" }, dependsOn: [result.record.id],
+      anchors: [{ unit: one.id, start: 0, end: editedText.length, text: sentText, current: editedText, state: "changed" }],
+    });
+  });
+
+  it("TST-AST-001d: call and answer titles keep a question at the limit and cut three characters from the limit on overflow", async () => {
+    const { kernel, one, connection } = await project();
+    const prefix = "a".repeat(57);
+    for (const [question, expected] of [[prefix + "bcd", prefix + "bcd"], [prefix + "bcde", prefix]] as const) {
+      const { record, answer } = await ask(kernel, { kind: "unit", unit: one.id }, question, { connection });
+      expect(record.title).toBe(`Call to Fake provider (fake-priced): ${expected}`);
+      expect(answer?.title).toBe(`Answer: ${expected}`);
+    }
+  });
 });
 
 it("exposes the running record before sending and prices a live model by its display name", async () => {

@@ -118,13 +118,15 @@ export async function ask(kernel: Kernel, scope: Scope, question: string, option
   const { provider, key, model } = options.connection;
   const now = options.now ?? (() => new Date().toISOString());
   const context: AssembledContext = assembleContext(kernel, scope, { instructions: options.instructions ?? null, question });
+  const version = kernel.currentVersion()?.id;
+  const anchors = anchorsForScope(kernel, scope);
   const sent = previewOf(context);
 
   const body: CallRecordBody = {
     provider: provider.id,
     model,
     scope,
-    version: kernel.currentVersion()?.id ?? null,
+    version: version ?? null,
     question,
     sent,
     instructionsCharacters: (options.instructions ?? "").length,
@@ -172,7 +174,7 @@ export async function ask(kernel: Kernel, scope: Scope, question: string, option
   if (options.signal?.aborted) await cancelledAfterAnswer();
   const answerBody: AnswerBody = { question, text: completion.text, provider: provider.id, model, usage: completion.usage, cost, stopReason: completion.stopReason };
   const answer = await kernel.createObject(
-    { kind: ANSWER_KIND, title: `Answer: ${shorten(question)}`, body: answerBody, anchors: anchorsForScope(kernel, scope), dependsOn: [record.id], origin: ASSISTANT, action: "ask" },
+    { kind: ANSWER_KIND, title: `Answer: ${shorten(question)}`, body: answerBody, version, anchors, dependsOn: [record.id], origin: ASSISTANT, action: "ask" },
     ASSISTANT,
   );
   return { record: finished, answer, failure: null, cost };
@@ -180,5 +182,5 @@ export async function ask(kernel: Kernel, scope: Scope, question: string, option
 
 function shorten(text: string, max = 60): string {
   const t = text.trim().replace(/\s+/g, " ");
-  return t.length <= max ? t : `${t.slice(0, max - 1)}…`;
+  return t.length <= max ? t : t.slice(0, max - 3);
 }
