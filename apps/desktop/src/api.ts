@@ -5,6 +5,29 @@
 
 import type { ChangeResult, Counts, CreateObjectInput, Hit, IpeObject, OpenReport, ProvenanceChain, UnitNode, Version } from "@ipe/kernel";
 
+import type { AskResult } from "@ipe/assistant";
+import type { Catalogue, ModelInfo, Preview, Scope } from "@ipe/providers";
+
+export interface ConnectionView {
+  id: string;
+  name: string;
+  connected: boolean;
+  state: "untested" | "working" | "refused" | "unreachable";
+  reason: string | null;
+  models: ModelInfo[];
+  catalogue: Catalogue;
+  keyStore: "os" | "session";
+}
+
+export interface AskPreview extends Preview {
+  fingerprint: string;
+}
+
+export interface ProviderChoice {
+  provider: string;
+  model: string;
+}
+
 export interface ProjectView {
   root: string;
   name: string;
@@ -74,10 +97,22 @@ export interface IpeApi {
   explain(objectId: string): Promise<ProvenanceChain>;
   counts(): Promise<Counts>;
   versions(): Promise<Version[]>;
+  providers(): Promise<ConnectionView[]>;
+  connectProvider(id: string, key: string): Promise<ConnectionView>;
+  testProvider(id: string): Promise<ConnectionView>;
+  disconnectProvider(id: string): Promise<void>;
+  readInstructions(): Promise<string>;
+  writeInstructions(text: string): Promise<void>;
+  previewAsk(scope: Scope, question: string): Promise<AskPreview>;
+  ask(scope: Scope, question: string, choice: ProviderChoice, fingerprint: string): Promise<string>;
+  callResult(callId: string): Promise<AskResult>;
+  cancelCall(callId: string): Promise<void>;
+  calls(): Promise<IpeObject[]>;
 }
 
 /** The names of the calls, for the two transports. */
 export const API_METHODS: Array<keyof IpeApi> = [
   "createProject", "openProject", "current", "readUnit", "writeUnit", "takeDisk", "addUnit", "renameUnit", "moveUnit",
+  "providers", "connectProvider", "testProvider", "disconnectProvider", "previewAsk", "ask", "callResult", "cancelCall", "calls", "readInstructions", "writeInstructions",
   "search", "objects", "createObject", "acceptObject", "rejectObject", "deleteObject", "explain", "counts", "versions",
 ];

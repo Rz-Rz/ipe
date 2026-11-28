@@ -15,10 +15,12 @@ export interface Connection {
   provider: Provider;
   key: string;
   model: string;
+  displayName?: string;
 }
 
 export interface AskOptions {
   connection: Connection | null;
+  onRecordCreated?: (id: string) => void;
   instructions?: string | null;
   maxOutputTokens?: number;
   signal?: AbortSignalLike;
@@ -137,6 +139,8 @@ export async function ask(kernel: Kernel, scope: Scope, question: string, option
   // The record is the author's act: it enters accepted, as a record and not a proposal.
   const record = await kernel.createObject({ kind: CALL_KIND, title: `Call to ${provider.name} (${model}): ${shorten(question)}`, body, origin: AUTHOR, action: "call" }, AUTHOR);
 
+  options.onRecordCreated?.(record.id);
+
   const finish = async (patch: Partial<CallRecordBody>): Promise<IpeObject> =>
     kernel.editObject(record.id, { body: { ...body, ...patch, finishedAt: now() } }, AUTHOR);
 
@@ -153,7 +157,7 @@ export async function ask(kernel: Kernel, scope: Scope, question: string, option
   }
 
   // The provider answered: what it reported is kept on the record whatever the author decided meanwhile.
-  const cost = estimateCost(provider.catalogue, model, completion.usage);
+  const cost = estimateCost(provider.catalogue, model, completion.usage, options.connection.displayName);
   const reported: Partial<CallRecordBody> = { usage: completion.usage, cost, requestId: completion.requestId };
   const cancelledAfterAnswer = async (): Promise<never> => {
     const failure = new ProviderError("cancelled", "cancelled by the author after the provider answered");

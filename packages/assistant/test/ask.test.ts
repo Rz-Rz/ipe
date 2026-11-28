@@ -241,3 +241,21 @@ describe("SPEC-AST-001 Ask about a chosen scope", () => {
     expect((kernel.getObject(empty.answer?.id ?? "").body as { text: string }).text).toBe("");
   });
 });
+
+it("exposes the running record before sending and prices a live model by its display name", async () => {
+  const { kernel, one, fake, connection } = await project();
+  let runningId = "";
+  let observedBeforeAnswer = false;
+  fake.answer = () => {
+    observedBeforeAnswer = kernel.listObjects().some((o) => o.id === runningId && body(o).outcome === "running");
+    return "The harbour.";
+  };
+  const result = await ask(kernel, { kind: "unit", unit: one.id }, "Where?", {
+    connection: { ...connection, model: "live-alias", displayName: "Fake priced" },
+    onRecordCreated: (id) => { runningId = id; },
+  });
+  expect(observedBeforeAnswer).toBe(true);
+  expect(result.record.id).toBe(runningId);
+  expect(result.cost?.kind).toBe("estimate");
+  expect(fake.captured[0]?.request.model).toBe("live-alias");
+});

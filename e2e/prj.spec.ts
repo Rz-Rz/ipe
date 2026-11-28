@@ -4,7 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
-const BRIDGE = "http://127.0.0.1:4321";
+import { bridgeURL as BRIDGE } from "./addresses.js";
 /** The save runs 600 ms after the last change; waiting twice that settles every pending save. */
 const SETTLE_MS = 1_500;
 

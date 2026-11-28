@@ -9,6 +9,10 @@ import { basicSetup } from "codemirror";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Counts, Hit, IpeObject, ProvenanceChain, UnitNode } from "@ipe/kernel";
 import type { ConflictResult, IpeApi, ProjectView } from "../api.js";
+import type { Scope } from "@ipe/providers";
+import { Ask } from "./Ask.js";
+import { CallDetails } from "./CallDetails.js";
+import { Providers } from "./Providers.js";
 import { connect } from "./client.js";
 import { docPosition, lineBreakOf, type LineBreak } from "./text.js";
 
@@ -53,6 +57,8 @@ interface PendingSave {
 
 export function App(): JSX.Element {
   const api = useMemo<IpeApi>(() => connect(), []);
+  const [surface, setSurface] = useState<"providers" | "ask" | null>(null);
+  const [passage, setPassage] = useState<Extract<Scope, { kind: "passage" }> | null>(null);
   const [project, setProject] = useState<ProjectView | null>(null);
   const [folder, setFolder] = useState("");
   const [projectName, setProjectName] = useState("My project");
@@ -270,6 +276,7 @@ export function App(): JSX.Element {
 
   const loadProject = useCallback(
     async (p: ProjectView) => {
+      setChain(null);
       setProject(p);
       const first = flatten(p.units)[0]?.node;
       if (first) await openUnit(first.id);
@@ -388,6 +395,32 @@ export function App(): JSX.Element {
     [api, openUnit],
   );
 
+  function openAsk() {
+    const editor = view.current?.state;
+    const range = editor?.selection.main;
+    setPassage(selected && editor && range && !range.empty ? {
+      kind: "passage", unit: selected, start: editor.sliceDoc(0, range.from).length, end: editor.sliceDoc(0, range.to).length,
+    } : null);
+    setSurface("ask");
+  }
+
+  async function decide(action: "accept" | "reject" | "delete") {
+    if (!chain) return;
+    try {
+      if (action === "delete") {
+        await api.deleteObject(chain.object.id);
+        setChain(null);
+      } else {
+        if (action === "accept") await api.acceptObject(chain.object.id);
+        else await api.rejectObject(chain.object.id);
+        setChain(await api.explain(chain.object.id));
+      }
+      await refreshObjects();
+    } catch (e) {
+      say((e as Error).message);
+    }
+  }
+
   const units = project ? flatten(project.units) : [];
 
   return (
@@ -400,6 +433,8 @@ export function App(): JSX.Element {
         <input data-testid="project-name" placeholder="name" value={projectName} onChange={(e) => setProjectName(e.target.value)} />
         <button data-testid="create" onClick={() => void doCreate()}>Create</button>
         <span className="grow" />
+        <button onClick={() => setSurface("providers")}>Providers</button>
+        <button disabled={!project || saveState !== "saved"} onClick={openAsk}>Ask</button>
         {project ? <span data-testid="project-title" className="title">{project.name}</span> : null}
         <label className="vim">
           <input type="checkbox" checked={vimMode} onChange={(e) => setVimMode(e.target.checked)} /> Vim
@@ -514,6 +549,7 @@ export function App(): JSX.Element {
             <p>
               <strong>{chain.object.title}</strong> ({chain.object.kind}, {chain.object.provenance.origin}, {chain.object.provenance.action}, {chain.object.provenance.approval}, {chain.object.stale ? "stale" : "current"})
             </p>
+            <CallDetails chain={chain} decide={decide} />
             <p>Version: {chain.versionFound ? chain.version?.id : "not found: unverifiable"}</p>
             <ul>
               {chain.anchors.map((a, i) => (
@@ -528,6 +564,12 @@ export function App(): JSX.Element {
         ) : null}
       </aside>
 
+      {surface === "providers" && <Providers api={api} hasProject={!!project} close={() => setSurface(null)} />}
+      {surface === "ask" && <Ask api={api} unit={selected} title={selected ? unitTitle(selected) : ""} passage={passage}
+        close={() => setSurface(null)} onResult={async (result) => {
+          await refreshObjects();
+          if (result.answer) setChain(await api.explain(result.answer.id));
+        }} />}
       {message ? <div className="toast" data-testid="toast">{message}</div> : null}
     </div>
   );
