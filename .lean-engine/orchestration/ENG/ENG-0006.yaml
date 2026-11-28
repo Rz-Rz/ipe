@@ -18,11 +18,13 @@ scope:
     - PRV
     - AST
   paths:
-    - apps/desktop/**
-    - e2e/**
-    - playwright.config.ts
-    - package.json
-    - pnpm-lock.yaml
+    - "apps/desktop/**"
+    - "e2e/**"
+    - "playwright.config.ts"
+    - "package.json"
+    - "pnpm-lock.yaml"
+    - "packages/assistant/src/index.ts"
+    - "packages/assistant/test/ask.test.ts"
 definition_of_done: >
   1. The desktop application connects, tests and disconnects a provider with an author-supplied
   key kept in the operating system's secret store through Electron's safeStorage, or in session
